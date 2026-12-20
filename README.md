@@ -1,71 +1,87 @@
-# AutomaticDirectory
+# AutomaticDirectory — Active Directory Scripting
 
-Boîte à outils **PowerShell** pour automatiser le déploiement d'un domaine **Active Directory** sous Windows Server (installation AD DS, création de forêt, ajout d'un contrôleur de domaine secondaire) ainsi que l'administration quotidienne des **utilisateurs**, **groupes** et **exports/imports CSV**.
+Projet d'automatisation Windows Server réalisé dans le cadre du cursus **42** (en partenariat avec **Microsoft** — *Active Directory Scripting*). L'objectif est de remplacer les opérations graphiques sur **Active Directory (AD DS)** par une suite de scripts **PowerShell** couvrant le déploiement des contrôleurs de domaine, la sauvegarde/restauration CSV et l'administration des utilisateurs et des groupes.
 
-## Structure du dépôt
+## Architecture du dépôt
 
 ```text
 .
-├── ad_installation_dependency/   # Configuration réseau, installation AD DS et promotion DC
+├── ad_installation_dependency/   # IV.1 — Installation AD DS et promotion de contrôleurs de domaine
 │   ├── ADPackageInstallor.ps1
 │   ├── CreateNewForestDomainController.ps1
 │   └── JoinExistingDomainController.ps1
-├── user_scripts/                 # Gestion des comptes utilisateurs AD (et mot de passe local)
+├── data_base_script/             # IV.2 — Sauvegarde et chargement CSV de l'annuaire
+│   ├── SaveDataBase.ps1
+│   └── LoadDataBase.ps1
+├── user_scripts/                 # IV.3 — Gestion des utilisateurs
 │   ├── UserCreation.ps1
+│   ├── ResetUserPassword.ps1
 │   ├── EditUserAttribut.ps1
 │   ├── ReadUserInformation.ps1
 │   ├── ReadDataBaseInformation.ps1
-│   ├── ResetUserPassword.ps1
 │   └── UserCreation.md
-├── group_scripts/                # Gestion des groupes de sécurité et de distribution AD
-│   ├── CreateGroup.ps1
-│   ├── CreateDistributionGroup.ps1
-│   ├── AddUserToGroup.ps1
-│   ├── RemoveUserToGroup.ps1
-│   ├── ListUserInGroup.ps1
-│   ├── ImportGroup.ps1
-│   ├── ModifyGroup.ps1
-│   ├── ReadGroupInformation.ps1
-│   ├── ReadEveryGroupInformation.ps1
-│   └── createGroup.md
-└── data_base_script/             # Import / export CSV de l'annuaire
-    ├── LoadDataBase.ps1
-    └── SaveDataBase.ps1
+└── group_scripts/                # IV.4 — Gestion des groupes (sécurité & distribution)
+    ├── CreateGroup.ps1
+    ├── CreateDistributionGroup.ps1
+    ├── ModifyGroup.ps1
+    ├── ListUserInGroup.ps1
+    ├── AddUserToGroup.ps1
+    ├── RemoveUserToGroup.ps1
+    ├── ImportGroup.ps1
+    ├── ReadGroupInformation.ps1
+    ├── ReadEveryGroupInformation.ps1
+    └── createGroup.md
 ```
 
-## Fonctionnalités détaillées
+## Catalogue des scripts
 
-### 1. Déploiement Active Directory (`ad_installation_dependency/`)
-1. **`ADPackageInstallor.ps1`** : Configure une IP/DNS statique sur la première interface active et installe le rôle `AD-Domain-Services` avec les outils d'administration.
-2. **`CreateNewForestDomainController.ps1`** : Vérifie/installe `AD-Domain-Services` puis promeut le serveur en tant que premier contrôleur de domaine d'une nouvelle forêt (`Install-ADDSForest`) avec DNS intégré.
-3. **`JoinExistingDomainController.ps1`** : Configure l'IP/DNS statique, installe `AD-Domain-Services`, joint un domaine existant en tant que contrôleur de domaine supplémentaire (`Install-ADDSDomainController`) et liste les DC du domaine.
+### 1. Installation & Promotion Active Directory (`ad_installation_dependency/`)
 
-### 2. Gestion des utilisateurs (`user_scripts/`)
-- **`UserCreation.ps1`** : Crée un utilisateur AD dans une OU cible avec mot de passe temporaire saisi de façon sécurisée (`-ChangePasswordAtLogon $true`) et l'ajoute à un groupe.
-- **`EditUserAttribut.ps1`** : Met à jour un attribut AD sur un utilisateur (`Set-ADUser -Replace`).
-- **`ReadUserInformation.ps1`** : Affiche un attribut donné pour un compte utilisateur précis.
-- **`ReadDataBaseInformation.ps1`** : Recherche des utilisateurs (filtre `*` ou partiel sur `SamAccountName`) et affiche l'attribut demandé.
-- **`ResetUserPassword.ps1`** : Réinitialise le mot de passe d'un **compte Windows local** (`Get-LocalUser` / `Set-LocalUser`) avec double confirmation.
+| Script | Rôle | Paramètres |
+| :--- | :--- | :--- |
+| `ADPackageInstallor.ps1` | Configure l'IP/DNS statique et installe le rôle `AD-Domain-Services` + outils RSAT | Aucun (config réseau en tête de script) |
+| `CreateNewForestDomainController.ps1` | Installe AD DS si absent et promeut le serveur en créant une nouvelle forêt + DNS | `-DomainAddress`, `-NetbiosName` |
+| `JoinExistingDomainController.ps1` | Configure le réseau, installe AD DS et joint un domaine existant en tant que DC | `-DomainAddress` |
 
-### 3. Gestion des groupes (`group_scripts/`)
-- **`CreateGroup.ps1` / `CreateDistributionGroup.ps1`** : Crée un groupe de **sécurité** ou de **distribution** (`Global`, `DomainLocal` ou `Universal`) dans une OU donnée.
-- **`AddUserToGroup.ps1` / `RemoveUserToGroup.ps1`** : Ajoute ou retire un utilisateur d'un groupe après vérification de leur existence.
-- **`ListUserInGroup.ps1`** : Liste les utilisateurs (`objectClass -eq "user"`) membres d'un groupe.
-- **`ImportGroup.ps1`** : Copie les membres d'un groupe source vers un groupe destination en évitant les doublons.
-- **`ModifyGroup.ps1`** : Modifie un attribut d'un groupe (`Set-ADGroup -Replace`).
-- **`ReadGroupInformation.ps1` / `ReadEveryGroupInformation.ps1`** : Consulte les propriétés d'un groupe spécifique ou de l'ensemble des groupes AD.
+### 2. Sauvegarde & Chargement CSV (`data_base_script/`)
 
-### 4. Import / Export CSV (`data_base_script/`)
-- **`LoadDataBase.ps1`** : Importe un fichier CSV avec délimiteur personnalisé, affiche un aperçu formaté et stocke les données dans `$Global:LoadedData`.
-- **`SaveDataBase.ps1`** : Exporte l'ensemble des utilisateurs et groupes AD avec les propriétés choisies vers un fichier CSV encodé en UTF-8.
+| Script | Rôle | Paramètres |
+| :--- | :--- | :--- |
+| `SaveDataBase.ps1` | Exporte tous les utilisateurs et groupes AD vers un fichier `.csv` (UTF-8) | `-Path`, `-Delimiter`, `-Properties` |
+| `LoadDataBase.ps1` | Charge un fichier `.csv`, affiche un aperçu formaté et le stocke dans `$Global:LoadedData` | `-Path`, `-Delimiter` |
 
-## Prérequis
+### 3. Gestion des utilisateurs (`user_scripts/`)
 
-- Windows Server (pour la promotion DC) ou poste Windows joint au domaine avec **RSAT**
-- **PowerShell 5.1+** exécuté avec les droits **Administrateur**
-- Modules PowerShell : `ActiveDirectory`, `ServerManager`, `ADDSDeployment`
+| Script | Rôle | Paramètres |
+| :--- | :--- | :--- |
+| `UserCreation.ps1` | Crée un utilisateur AD dans une OU (email `prenom.nom@domolia-ad.corp`, mot de passe saisi de manière masquée, changement exigé à la 1re connexion) et l'ajoute à un groupe | `-AccountName`, `-OrganizationalUnit`, `-DesiredGroup` |
+| `ResetUserPassword.ps1` | Réinitialise le mot de passe d'un compte Windows local avec confirmation sécurisée | `-AccountName` |
+| `EditUserAttribut.ps1` | Modifie la valeur d'un attribut AD sur un utilisateur | `-AccountName`, `-AttributeName`, `-DesiredValue` |
+| `ReadUserInformation.ps1` | Récupère la valeur d'un attribut spécifique pour un utilisateur AD | `-AccountName`, `-Filter` |
+| `ReadDataBaseInformation.ps1` | Recherche des utilisateurs AD (`*` ou filtre partiel) et affiche l'attribut demandé | `-AccountName` *(défaut `*`)*, `-Filter` |
 
-## Utilisation
+### 4. Gestion des groupes (`group_scripts/`)
+
+| Script | Rôle | Paramètres |
+| :--- | :--- | :--- |
+| `CreateGroup.ps1` | Crée un groupe de **sécurité** (`Global`, `DomainLocal` ou `Universal`) | `-GroupName`, `-OU`, `-GroupScope`, `-Description` |
+| `CreateDistributionGroup.ps1` | Crée un groupe de **distribution** pour la messagerie | `-GroupName`, `-OU`, `-GroupScope`, `-Description` |
+| `ModifyGroup.ps1` | Modifie un attribut d'un groupe existant | `-GroupName`, `-Attribute`, `-NewValue` |
+| `ListUserInGroup.ps1` | Liste les utilisateurs membres d'un groupe | `-GroupName` |
+| `AddUserToGroup.ps1` | Ajoute un utilisateur à un groupe (bloque si l'utilisateur ou le groupe n'existe pas) | `-UserName`, `-GroupName` |
+| `RemoveUserToGroup.ps1` | Retire un utilisateur d'un groupe (vérifie l'appartenance au préalable) | `-UserName`, `-GroupName` |
+| `ImportGroup.ps1` | Copie les membres d'un groupe source vers un groupe destination sans doublons | `-OriginGroupName`, `-DestinationGroupName` |
+| `ReadGroupInformation.ps1` | Affiche une propriété ou l'ensemble des propriétés d'un groupe | `-GroupName`, `-PropertyName` *(optionnel)* |
+| `ReadEveryGroupInformation.ps1` | Affiche une propriété ou l'ensemble des propriétés de tous les groupes du domaine | `-PropertyName` *(optionnel)* |
+
+## Prérequis & Utilisation
+
+### Prérequis
+- **Windows Server** (rôle AD DS / DNS) ou poste Windows avec **RSAT**
+- **PowerShell 5.1+** exécuté en **Administrateur**
+- Modules : `ActiveDirectory`, `ServerManager`, `ADDSDeployment`
+
+### Démarrage rapide
 
 1. Cloner le dépôt :
    ```powershell
@@ -73,24 +89,15 @@ Boîte à outils **PowerShell** pour automatiser le déploiement d'un domaine **
    cd AutomaticDirectory
    ```
 
-2. Autoriser l'exécution des scripts si nécessaire :
+2. Déployer le premier contrôleur de domaine :
    ```powershell
-   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-   ```
-
-3. Exemples d'exécution :
-   ```powershell
-   # Promouvoir un nouveau contrôleur de domaine / nouvelle forêt
+   .\ad_installation_dependency\ADPackageInstallor.ps1
    .\ad_installation_dependency\CreateNewForestDomainController.ps1 -DomainAddress "domolia-ad.corp" -NetbiosName "DOMOLIA-AD"
-
-   # Créer un groupe de sécurité
-   .\group_scripts\CreateGroup.ps1 -GroupName "IT_Admins" -OU "OU=Groups,DC=domolia-ad,DC=corp" -GroupScope "Global" -Description "Administrateurs IT"
-
-   # Créer un utilisateur AD et l'ajouter au groupe
-   .\user_scripts\UserCreation.ps1 -AccountName "jdupont" -OrganizationalUnit "OU=Users,DC=domolia-ad,DC=corp" -DesiredGroup "IT_Admins"
-
-   # Exporter les utilisateurs et groupes AD vers un CSV
-   .\data_base_script\SaveDataBase.ps1 -Path "C:\export_ad.csv" -Delimiter ";" -Properties "Name","SamAccountName","DistinguishedName","ObjectClass"
    ```
 
-> **Note :** Avant toute exécution en environnement cible, pensez à adapter les paramètres réseau/domaine dans `ad_installation_dependency/` et `user_scripts/UserCreation.ps1` (domaine `domolia-ad.corp`, IP `192.168.1.x`).
+3. Créer un groupe, un utilisateur et exporter la base :
+   ```powershell
+   .\group_scripts\CreateGroup.ps1 -GroupName "DevOps" -OU "OU=Groups,DC=domolia-ad,DC=corp" -GroupScope "Global" -Description "Equipe DevOps"
+   .\user_scripts\UserCreation.ps1 -AccountName "Jean Dupont" -OrganizationalUnit "OU=Users,DC=domolia-ad,DC=corp" -DesiredGroup "DevOps"
+   .\data_base_script\SaveDataBase.ps1 -Path "C:\backup_ad.csv" -Delimiter ";" -Properties "Name","SamAccountName","UserPrincipalName","ObjectClass"
+   ```
